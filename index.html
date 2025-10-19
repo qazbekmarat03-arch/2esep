@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>40 Inequality Problems Solver</title>
+    <!-- Load MathJax for high-quality LaTeX rendering -->
+    <script type="text/javascript" async
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+    <!-- Tailwind CSS for modern styling and responsiveness -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for MathJax container and smooth transitions */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Tailwind gray-50 */
+        }
+        .modal-content-custom {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .problem-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .problem-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .mjx-container {
+            /* Ensure MathJax content is properly displayed */
+            overflow-x: auto;
+            display: inline-block;
+        }
+        .solution-modal {
+            transition: opacity 0.3s ease-out;
+            background-color: rgba(15, 23, 42, 0.7); /* slate-900 with opacity */
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <header class="bg-indigo-600 shadow-xl">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="text-4xl font-extrabold text-white">40 Inequality Problems Solver</h1>
+            <p class="mt-1 text-indigo-200">Interactive study tool with detailed, step-by-step solutions.</p>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Filter Controls -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8 flex flex-col sm:flex-row items-center justify-start gap-4 border border-indigo-200">
+            <label for="category-filter" class="text-lg font-semibold text-gray-700">Filter by Category:</label>
+            <select id="category-filter" class="w-full sm:w-auto mt-1 block py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm cursor-pointer">
+                <option value="All">All Categories (40)</option>
+                <option value="Linear">Linear Inequalities</option>
+                <option value="Quadratic">Quadratic Inequalities</option>
+                <option value="Rational">Polynomial/Rational Inequalities</option>
+                <option value="Absolute Value">Absolute Value Inequalities</option>
+                <option value="Radical">Radical Inequalities</option>
+                <option value="Substitution">Inequalities by Substitution</option>
+            </select>
+        </div>
+
+        <!-- Problem List -->
+        <div id="problem-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Problem cards will be injected here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Solution Modal -->
+    <div id="solution-modal" class="solution-modal fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="modal-content-custom bg-white rounded-xl shadow-2xl max-w-2xl w-full p-8 relative">
+                <button type="button" class="close-btn absolute top-3 right-3 text-gray-400 hover:text-gray-900 transition" aria-label="Close" onclick="closeModal()">
+                    <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                
+                <h2 id="modal-title" class="text-2xl font-bold text-indigo-700 mb-4 pb-2 border-b border-indigo-200"></h2>
+                
+                <button id="audio-solution-btn" class="w-full sm:w-auto flex items-center justify-center bg-pink-500 hover:bg-pink-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-150 ease-in-out mb-4 disabled:bg-pink-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 5.343a1 1 0 010 1.414 5 5 0 010 7.07l.707.707a6 6 0 000-8.485l-.707-.707z" clip-rule="evenodd" /></svg>
+                    Read Solution ✨
+                </button>
+
+                <div id="modal-solution-steps" class="space-y-4 text-gray-700">
+                    <!-- Steps will be injected here -->
+                </div>
+                
+                <div id="modal-final-answer" class="mt-6 p-4 bg-green-100 text-green-800 font-bold text-lg rounded-lg shadow-inner text-center">
+                    <!-- Final Answer will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GEMINI API Setup ---
+        const apiKey = ""; // API key is provided at runtime
+
+        // Helper functions for TTS audio processing
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate = 24000) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+
+            // RIFF identifier
+            writeString(view, 0, 'RIFF');
+            // File length
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            // RIFF type
+            writeString(view, 8, 'WAVE');
+            // format chunk identifier
+            writeString(view, 12, 'fmt ');
+            // format chunk length
+            view.setUint32(16, 16, true);
+            // sample format (raw)
+            view.setUint16(20, 1, true); // PCM
+            // channel count
+            view.setUint16(22, 1, true); // Mono
+            // sample rate
+            view.setUint32(24, sampleRate, true);
+            // byte rate (sample rate * block align)
+            view.setUint32(28, sampleRate * 2, true);
+            // block align (channels * bytes per sample)
+            view.setUint16(32, 2, true);
+            // bits per sample
+            view.setUint16(34, 16, true);
+            // data chunk identifier
+            writeString(view, 36, 'data');
+            // data chunk length
+            view.setUint32(40, pcm16.length * 2, true);
+
+            // Write PCM data
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+        
+        // --- TTS Implementation ---
+        async function generateAndPlayAudio(textToSpeak, audioButton) {
+            const originalText = audioButton.innerHTML;
+            audioButton.disabled = true;
+            audioButton.innerHTML = '<svg class="animate-spin h-5 w-5 mr-3 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating Audio...';
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            // Clean up LaTeX for better reading (e.g., replace \( with nothing, \frac{a}{b} with 'a over b')
+            const cleanText = textToSpeak.replace(/\\\(|\\\)/g, '').replace(/\\frac{(\w+)}{(\w+)}/g, '$1 over $2');
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: cleanText }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Kore" } // A firm, clear voice
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const rateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                    
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                    
+                    audio.onended = () => {
+                        audioButton.innerHTML = originalText;
+                        audioButton.disabled = false;
+                        URL.revokeObjectURL(audioUrl);
+                    };
+
+                } else {
+                    throw new Error("Invalid audio response structure or missing data.");
+                }
+
+            } catch (error) {
+                console.error("TTS API Error:", error);
+                audioButton.innerHTML = originalText;
+                audioButton.disabled = false;
+                // Display simple error message in the modal
+                const stepsDiv = document.getElementById('modal-solution-steps');
+                stepsDiv.insertAdjacentHTML('beforebegin', '<div id="tts-error" class="bg-red-100 text-red-800 p-3 mb-4 rounded-lg">Error generating audio. Please try again.</div>');
+                setTimeout(() => document.getElementById('tts-error')?.remove(), 3000);
+            }
+        }
+
+        // --- Challenge Generator Implementation ---
+        async function generateChallenge(problemText, category, cardElement) {
+            const originalButton = cardElement.querySelector('.challenge-button');
+            const problemContainer = cardElement.querySelector('.problem-expression');
+
+            originalButton.disabled = true;
+            originalButton.innerHTML = '<svg class="animate-spin h-4 w-4 mr-2 inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating Challenge...';
+            
+            // Remove any previous status messages
+            const existingMessage = cardElement.querySelector('.challenge-message');
+            if(existingMessage) existingMessage.remove();
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are a specialized math challenge generator. Your task is to analyze the user's inequality problem and generate a NEW, similar problem of the same category (e.g., if the input is a quadratic inequality, output a different quadratic inequality). The problem must be slightly more difficult or require a different technique variant. 
+            Format your response STRICTLY as a single JSON object. Do not include any explanation or preamble.
+            The problem must be enclosed in LaTeX math mode using \\( and \\).
+            The hint should be concise (max 10 words).`;
+
+            const userQuery = `Original Problem Category: ${category}. Original Problem: ${problemText}. Generate a new, similar challenge inequality problem.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "challengeProblem": { "type": "STRING", "description": "The new inequality problem in LaTeX format." },
+                            "hint": { "type": "STRING", "description": "A brief, one-sentence hint for solving the challenge problem." }
+                        },
+                        "propertyOrdering": ["challengeProblem", "hint"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                const parsedJson = JSON.parse(jsonText);
+                
+                if (parsedJson.challengeProblem && parsedJson.hint) {
+                    // Display the generated challenge
+                    problemContainer.innerHTML = `
+                        <div class="text-xs text-red-500 font-semibold mb-1">✨ Challenge Question:</div>
+                        <span class="math text-2xl">${parsedJson.challengeProblem}</span>
+                        <p class="text-sm text-gray-500 mt-2 italic">Hint: ${parsedJson.hint}</p>
+                    `;
+                    // Remove the 'Show Solution' button as the challenge is a new problem
+                    cardElement.querySelector('.solution-button').remove();
+                    
+                    // Re-render MathJax
+                    if (window.MathJax) {
+                        MathJax.typesetPromise();
+                    }
+                    
+                    // Update the challenge button state
+                    originalButton.innerHTML = 'Challenge Loaded!';
+                    originalButton.classList.remove('bg-purple-500', 'hover:bg-purple-700');
+                    originalButton.classList.add('bg-gray-400', 'cursor-not-allowed');
+                    originalButton.disabled = true; // Prevent regeneration
+                } else {
+                    throw new Error("Missing required fields in API response.");
+                }
+
+            } catch (error) {
+                console.error("Challenge API Error:", error);
+                // Display user-friendly error message
+                problemContainer.innerHTML = `<span class="text-red-600">Error generating challenge. Try again later.</span>`;
+                originalButton.innerHTML = 'Challenge Me! ✨ (Retry)';
+                originalButton.disabled = false; // Allow retry
+            }
+        }
+        // --- End Gemini Implementations ---
+        
+        // Data structure for the 40 problems (using LaTeX for MathJax rendering)
+        const problemsData = [
+            { id: 1, category: 'Linear', problem: '\\( \\frac{5}{2x+1} < \\frac{7}{x-4} \\)', solutionSteps: ['Bring all terms to one side and combine fractions.', 'Determine critical points (roots and vertical asymptotes).', 'Test intervals to find where the rational function is negative.'], answer: '\\( x \\in (-\\infty; -3) \\)' },
+            { id: 2, category: 'Linear', problem: '\\( \\frac{5x}{6} - \\frac{3x-1}{3} + \\frac{2x-1}{2} < 1 \\)', solutionSteps: ['Find the Least Common Denominator (LCD) which is 6.', 'Multiply all terms by the LCD to eliminate fractions: \\( 5x - 2(3x-1) + 3(2x-1) < 6 \\)', 'Simplify and solve for x: \\( 5x - 6x + 2 + 6x - 3 < 6 \\Rightarrow 5x - 1 < 6 \\)', 'Final solution.'], answer: '\\( x \\in (-\\infty; \\frac{7}{5}) \\)' },
+            { id: 3, category: 'Linear', problem: '\\( 5(x+1) \\ge 5(x+3) \\)', solutionSteps: ['Distribute: \\( 5x + 5 \\ge 5x + 15 \\)', 'Simplify by subtracting \\( 5x \\) from both sides: \\( 5 \\ge 15 \\)', 'Conclusion: The resulting statement is false.'], answer: '\\( \\emptyset \\)' },
+            { id: 4, category: 'Linear', problem: '\\( 3(3x+8) \\ge 9x \\)', solutionSteps: ['Distribute: \\( 9x + 24 \\ge 9x \\)', 'Simplify by subtracting \\( 9x \\) from both sides: \\( 24 \\ge 0 \\)', 'Conclusion: The resulting statement is always true.'], answer: '\\( x \\in \\mathbb{R} \\)' },
+            { id: 5, category: 'Linear', problem: '\\( \\frac{2x-7}{2} - \\frac{x}{2} > x+1 \\)', solutionSteps: ['Combine fractions on the left: \\( \\frac{x - 7}{2} > x+1 \\)', 'Multiply by 2: \\( x - 7 > 2x + 2 \\)', 'Rearrange and isolate x: \\( -x > 9 \\)', 'Multiply by -1 and reverse the inequality sign.'], answer: '\\( x \\in (-\\infty; -9) \\)' },
+            { id: 6, category: 'Quadratic', problem: '\\( x^2 - 2x \\le 0 \\)', solutionSteps: ['Factor the quadratic: \\( x(x-2) \\le 0 \\)', 'Find roots: \\( x=0, x=2 \\)', 'Since the parabola opens up, the function is non-positive between the roots.'], answer: '\\( x \\in [0; 2] \\)' },
+            { id: 7, category: 'Quadratic', problem: '\\( x^2 - 16 > 0 \\)', solutionSteps: ['Factor as a difference of squares: \\( (x-4)(x+4) > 0 \\)', 'Find roots: \\( x=4, x=-4 \\)', 'Since the parabola opens up, the function is positive outside the roots.'], answer: '\\( x \\in (-\\infty; -4) \\cup (4; +\\infty) \\)' },
+            { id: 8, category: 'Quadratic', problem: '\\( 5x^2 - 18x < 0 \\)', solutionSteps: ['Factor out x: \\( x(5x-18) < 0 \\)', 'Find roots: \\( x=0, x=\\frac{18}{5} \\)', 'Since the parabola opens up, the function is negative between the roots.'], answer: '\\( x \\in (0; \\frac{18}{5}) \\)' },
+            { id: 9, category: 'Quadratic', problem: '\\( x^2 + 100 \\ge 0 \\)', solutionSteps: ['Analyze the terms: \\( x^2 \\) is always \\( \\ge 0 \\).', 'Therefore, \\( x^2 + 100 \\) is always \\( \\ge 100 \\).', 'Conclusion: The inequality holds for all real numbers.'], answer: '\\( x \\in \\mathbb{R} \\)' },
+            { id: 10, category: 'Quadratic', problem: '\\( x^2 + 25 \\le 0 \\)', solutionSteps: ['Analyze the terms: \\( x^2 \\) is always \\( \\ge 0 \\).', 'Therefore, \\( x^2 + 25 \\) is always \\( \\ge 25 \\).', 'Conclusion: The expression can never be less than or equal to zero.'], answer: '\\( \\emptyset \\)' },
+            { id: 11, category: 'Quadratic', problem: '\\( (x+3)^2 \\le 0 \\)', solutionSteps: ['A squared term is always non-negative (\\( \\ge 0 \\)).', 'For it to be \\( \\le 0 \\), it must be exactly \\( = 0 \\).', 'Solve: \\( x+3=0 \\)'], answer: '\\( x = -3 \\)' },
+            { id: 12, category: 'Quadratic', problem: '\\( (x+9)^2 > 0 \\)', solutionSteps: ['A squared term is always \\( \\ge 0 \\).', 'For it to be strictly greater than zero, it must be non-zero.', 'Solve: \\( x+9 \\ne 0 \\)'], answer: '\\( x \\in (-\\infty; -9) \\cup (-9; +\\infty) \\)' },
+            { id: 13, category: 'Quadratic', problem: '\\( (2x+9)^2 \\ge 0 \\)', solutionSteps: ['A squared term is always non-negative.', 'The inequality is always true.'], answer: '\\( x \\in \\mathbb{R} \\)' },
+            { id: 14, category: 'Quadratic', problem: '\\( x^2 + 8x > 0 \\)', solutionSteps: ['Factor: \\( x(x+8) > 0 \\)', 'Roots: \\( x=0, x=-8 \\)', 'Positive outside roots: \\( (-\\infty, -8) \\cup (0, \\infty) \\)'], answer: '\\( x \\in (-\\infty; -8) \\cup (0; +\\infty) \\)' },
+            { id: 15, category: 'Quadratic', problem: '\\( x^2 - 5x - 50 < 0 \\)', solutionSteps: ['Factor: \\( (x-10)(x+5) < 0 \\)', 'Roots: \\( x=10, x=-5 \\)', 'Since the parabola opens up, the function is negative between the roots.'], answer: '\\( x \\in (-5; 10) \\)' },
+            { id: 16, category: 'Quadratic', problem: '\\( -3x^2 + 6x + 9 > 0 \\)', solutionSteps: ['Divide by -3 and reverse the sign: \\( x^2 - 2x - 3 < 0 \\)', 'Factor: \\( (x-3)(x+1) < 0 \\)', 'Solution: Between the roots.'], answer: '\\( x \\in (-1; 3) \\)' },
+            { id: 17, category: 'Quadratic', problem: '\\( x^2 - 8x + 16 < 0 \\)', solutionSteps: ['Factor as a perfect square: \\( (x-4)^2 < 0 \\)', 'Conclusion: A square can never be strictly less than 0.'], answer: '\\( \\emptyset \\)' },
+            { id: 18, category: 'Quadratic', problem: '\\( x^2 + 10x + 33 \\ge 0 \\)', solutionSteps: ['Calculate the discriminant: \\( \\Delta = b^2 - 4ac = 100 - 4(1)(33) = -32 \\)', 'Since \\( \\Delta < 0 \\) and the leading coefficient is positive (1 > 0), the quadratic is always positive.'], answer: '\\( x \\in \\mathbb{R} \\)' },
+            { id: 19, category: 'Quadratic', problem: '\\( -x^2 - 5x + 6 \\ge 0 \\)', solutionSteps: ['Multiply by -1 and reverse the sign: \\( x^2 + 5x - 6 \\le 0 \\)', 'Factor: \\( (x+6)(x-1) \\le 0 \\)', 'Solution: Between the roots (inclusive).'], answer: '\\( x \\in [-6; 1] \\)' },
+            { id: 20, category: 'Quadratic', problem: '\\( x \\ge x^2 - 2 \\)', solutionSteps: ['Rearrange to standard form: \\( x^2 - x - 2 \\le 0 \\)', 'Factor: \\( (x-2)(x+1) \\le 0 \\)', 'Solution: Between the roots (inclusive).'], answer: '\\( x \\in [-1; 2] \\)' },
+            { id: 21, category: 'Quadratic', problem: '\\( \\frac{5x^2+9}{6} - \\frac{4x^2-9}{5} \\ge 3 \\)', solutionSteps: ['Use LCD (30) and multiply: \\( 5(5x^2+9) - 6(4x^2-9) \\ge 3(30) \\)', 'Simplify: \\( 25x^2 + 45 - 24x^2 + 54 \\ge 90 \\Rightarrow x^2 + 99 \\ge 90 \\)', 'Final inequality: \\( x^2 \\ge -9 \\)', 'Conclusion: Always true since \\( x^2 \\ge 0 \\).'], answer: '\\( x \\in (-\\infty; +\\infty) \\)' },
+            { id: 22, category: 'Quadratic', problem: '\\( (2+3x)(5-4x) \\ge 0 \\)', solutionSteps: ['Find roots: \\( x=-\\frac{2}{3}, x=\\frac{5}{4} \\)', 'This is a downward opening parabola (because of \\( -12x^2 \\) term).', 'The function is non-negative between the roots (inclusive).'], answer: '\\( x \\in [-\\frac{2}{3}; \\frac{5}{4}] \\)' },
+            { id: 23, category: 'Rational', problem: '\\( x^2(x+6)^5(x-9)^3 \\ge 0 \\)', solutionSteps: ['Critical points (CP): \\( -6 \\) (odd), \\( 0 \\) (even), \\( 9 \\) (odd).', 'Perform sign analysis, noting that the sign does not change at \\( x=0 \\).', 'The inequality is non-negative on \\( (-\\infty, -6] \\) and \\( [9, \\infty) \\), and at \\( x=0 \\).'], answer: '\\( x \\in (-\\infty; -6] \\cup [9; +\\infty) \\cup \\{0\\} \\)' },
+            { id: 24, category: 'Rational', problem: '\\( x(x+7)^3(x+3)^5 \\le 0 \\)', solutionSteps: ['Critical points: \\( -7 \\) (odd), \\( -3 \\) (odd), \\( 0 \\) (odd).', 'Perform sign analysis for non-positive intervals.', 'The sign changes at every critical point.'], answer: '\\( x \\in (-\\infty; -7] \\cup [-3; 0] \\)' },
+            { id: 25, category: 'Rational', problem: '\\( (x-1)^2(x+6)^4(x-5)^7 > 0 \\)', solutionSteps: ['Critical points: \\( -6 \\) (even), \\( 1 \\) (even), \\( 5 \\) (odd). Exclude all roots.', 'The sign only changes at \\( x=5 \\). The entire expression is positive for \\( x>5 \\).'], answer: '\\( x \\in (5; +\\infty) \\)' },
+            { id: 26, category: 'Rational', problem: '\\( (x+4)^3(x-1)^4(x-2) < 0 \\)', solutionSteps: ['Critical points: \\( -4 \\) (odd), \\( 1 \\) (even), \\( 2 \\) (odd). Exclude all roots.', 'The sign changes at \\( x=-4 \\) and \\( x=2 \\). The function is negative on \\( (-4, 2) \\).', 'Must exclude the even multiplicity root \\( x=1 \\).'], answer: '\\( x \\in (-4; 1) \\cup (1; 2) \\)' },
+            { id: 27, category: 'Rational', problem: '\\( \\frac{(x+1)^4(x+5)^7}{x(x-3)^2(x-2)^5} \\ge 0 \\)', solutionSteps: ['Critical points: Num (\\( -5 \\), odd; \\( -1 \\), even). Denom (\\( 0 \\), odd; \\( 3 \\), even; \\( 2 \\), odd).', 'Perform sign analysis. Include Num roots, exclude Denom roots.', 'The solution combines intervals where the expression is positive, plus the Num roots.'], answer: '\\( x \\in (-\\infty; -5] \\cup [0; 2) \\cup (3; +\\infty) \\cup \\{-1\\} \\)' },
+            { id: 28, category: 'Rational', problem: '\\( \\frac{(x-1)^7(x-3)^4}{x(x+2)^3} \\le 0 \\)', solutionSteps: ['Critical points: Num (\\( 1 \\), odd; \\( 3 \\), even). Denom (\\( -2 \\), odd; \\( 0 \\), odd).', 'Perform sign analysis. Include Num roots, exclude Denom roots.', 'The expression is non-positive on \\( (-2, 0) \\) and \\( [1, \\infty) \\).', 'Must also include the even multiplicity Num root \\( x=3 \\) where the function equals zero.'], answer: '\\( x \\in (-2; 0) \\cup [1; +\\infty) \\)' },
+            { id: 29, category: 'Rational', problem: '\\( x > \\frac{15}{x+2} \\)', solutionSteps: ['Rearrange: \\( x - \\frac{15}{x+2} > 0 \\Rightarrow \\frac{x(x+2) - 15}{x+2} > 0 \\)', 'Simplify and factor: \\( \\frac{x^2 + 2x - 15}{x+2} > 0 \\Rightarrow \\frac{(x+5)(x-3)}{x+2} > 0 \\)', 'Critical points: \\( -5, -2, 3 \\). Test intervals.'], answer: '\\( x \\in (-5; -2) \\cup (3; +\\infty) \\)' },
+            { id: 30, category: 'Rational', problem: '\\( 2 + \\frac{4}{x+3} > \\frac{3}{x} \\)', solutionSteps: ['Combine all terms: \\( \\frac{2x(x+3) + 4x - 3(x+3)}{x(x+3)} > 0 \\)', 'Simplify numerator: \\( \\frac{2x^2 + 6x + 4x - 3x - 9}{x(x+3)} > 0 \\Rightarrow \\frac{2x^2 + 7x - 9}{x(x+3)} > 0 \\)', 'Factor numerator: \\( (2x+9)(x-1) \\). Critical points: \\( -4.5, -3, 0, 1 \\). Test intervals.'], answer: '\\( x \\in (-\\infty; -\\frac{9}{2}) \\cup (-3; 0) \\cup (1; +\\infty) \\)' },
+            { id: 31, category: 'Substitution', problem: '\\( (x^2 - 2x)^2 - 2(x^2 - 2x) - 3 \\ge 0 \\)', solutionSteps: ['Let \\( y = x^2 - 2x \\). The inequality becomes \\( y^2 - 2y - 3 \\ge 0 \\)', 'Factor the y-inequality: \\( (y-3)(y+1) \\ge 0 \\Rightarrow y \\le -1 \\text{ or } y \\ge 3 \\)', 'Substitute back and solve two cases for x: \\( x^2 - 2x \\le -1 \\) and \\( x^2 - 2x \\ge 3 \\)'], answer: '\\( x \\in (-\\infty; -1] \\cup [3; +\\infty) \\cup \\{1\\} \\)' },
+            { id: 32, category: 'Absolute Value', problem: '\\( |3x - 5| > -3 \\)', solutionSteps: ['Analyze the property of absolute value.', 'An absolute value is always non-negative (\\( \\ge 0 \\)).', 'Since \\( 0 \\ge -3 \\), the inequality holds true for all real values of x.'], answer: '\\( x \\in (-\\infty; +\\infty) \\)' },
+            { id: 33, category: 'Absolute Value', problem: '\\( \\left|\\frac{5x+10}{3-2x}\\right| > 2 \\)', solutionSteps: ['The inequality is equivalent to: \\( \\frac{5x+10}{3-2x} > 2 \\) OR \\( \\frac{5x+10}{3-2x} < -2 \\)', 'Solve the first rational inequality: \\( \\frac{9x+4}{3-2x} > 0 \\)', 'Solve the second rational inequality: \\( \\frac{x+16}{3-2x} < 0 \\)', 'Combine the solutions (union of intervals).'], answer: '\\( x \\in (-\\infty; -16) \\cup (-\\frac{4}{9}; \\frac{3}{2}) \\cup (\\frac{3}{2}; +\\infty) \\)' },
+            { id: 34, category: 'Absolute Value', problem: '\\( |x-1| \\le 4 \\)', solutionSteps: ['Convert the absolute value to a compound inequality: \\( -4 \\le x-1 \\le 4 \\)', 'Add 1 to all parts of the inequality to isolate x.'], answer: '\\( x \\in [-3; 5] \\)' },
+            { id: 35, category: 'Absolute Value', problem: '\\( |x-4| \\le 0 \\)', solutionSteps: ['Absolute values are always non-negative.', 'For the inequality to hold, the absolute value must be exactly zero.', 'Solve: \\( |x-4| = 0 \\)'], answer: '\\( x = 4 \\)' },
+            { id: 36, category: 'Radical', problem: '\\( \\sqrt{4x-8} \\le -4 \\)', solutionSteps: ['Determine the domain: \\( 4x-8 \\ge 0 \\Rightarrow x \\ge 2 \\).', 'Analyze the right side: The square root of a real number is always non-negative (\\( \\ge 0 \\)).', 'A non-negative number cannot be less than or equal to a negative number (\\( -4 \\)).'], answer: '\\( \\emptyset \\)' },
+            { id: 37, category: 'Radical', problem: '\\( \\sqrt{x+5} \\ge 6 \\)', solutionSteps: ['Determine the domain: \\( x+5 \\ge 0 \\Rightarrow x \\ge -5 \\).', 'Since both sides are non-negative, square both sides: \\( x+5 \\ge 36 \\)', 'Solve: \\( x \\ge 31 \\). This satisfies the domain.'], answer: '\\( x \\in [31; +\\infty) \\)' },
+            { id: 38, category: 'Radical', problem: '\\( \\sqrt{-x} > -1 \\)', solutionSteps: ['Determine the domain: \\( -x \\ge 0 \\Rightarrow x \\le 0 \\).', 'Analyze the inequality: The left side (square root) is always \\( \\ge 0 \\).', 'Since \\( 0 > -1 \\), the inequality holds true for the entire domain.'], answer: '\\( x \\in (-\\infty; 0] \\)' },
+            { id: 39, category: 'Radical', problem: '\\( \\sqrt{x^2 - 5x + 4} < 2 \\)', solutionSteps: ['Domain: \\( x^2 - 5x + 4 \\ge 0 \\Rightarrow (x-1)(x-4) \\ge 0 \\Rightarrow x \\in (-\\infty, 1] \\cup [4, \\infty) \\)', 'Square both sides: \\( x^2 - 5x + 4 < 4 \\Rightarrow x^2 - 5x < 0 \\Rightarrow x(x-5) < 0 \\Rightarrow x \\in (0, 5) \\)', 'Intersect the domain and the solution set.'], answer: '\\( x \\in (0; 1] \\cup [4; 5) \\)' },
+            { id: 40, category: 'Radical', problem: '\\( \\sqrt[3]{2x-8} \\le -2 \\)', solutionSteps: ['Domain: The cubic root has no domain restrictions for real numbers.', 'Cube both sides to eliminate the radical: \\( 2x-8 \\le (-2)^3 \\Rightarrow 2x-8 \\le -8 \\)', 'Solve for x: \\( 2x \\le 0 \\)'], answer: '\\( x \\in (-\\infty; 0] \\)' }
+        ];
+
+        const problemListDiv = document.getElementById('problem-list');
+        const categoryFilter = document.getElementById('category-filter');
+        const modal = document.getElementById('solution-modal');
+
+        // Function to render problems
+        function renderProblems(problems) {
+            problemListDiv.innerHTML = '';
+            
+            if (problems.length === 0) {
+                problemListDiv.innerHTML = '<p class="text-xl text-gray-500 col-span-full text-center py-12">No problems found for this category.</p>';
+                return;
+            }
+
+            problems.forEach(problem => {
+                const card = document.createElement('div');
+                card.classList.add('problem-card', 'bg-white', 'p-6', 'rounded-xl', 'shadow-md', 'border-t-4', 'border-indigo-500', 'cursor-pointer', 'flex', 'flex-col', 'justify-between');
+                card.dataset.id = problem.id;
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-sm font-semibold text-indigo-600">${problem.category}</span>
+                        <span class="text-xs text-gray-500">Problem #${problem.id}</span>
+                    </div>
+                    <div class="text-xl font-medium text-gray-900 mb-4 h-16 flex items-center justify-center problem-expression">
+                        <span class="math text-2xl">${problem.problem}</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 mt-auto">
+                        <button class="w-full bg-indigo-500 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-lg transition duration-150 ease-in-out solution-button">
+                            Show Solution
+                        </button>
+                        <button class="w-full bg-purple-500 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg shadow-lg transition duration-150 ease-in-out challenge-button">
+                            Challenge Me! ✨
+                        </button>
+                    </div>
+                `;
+                
+                // Solution Button Listener
+                card.querySelector('.solution-button').addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    showSolution(problem.id);
+                });
+                
+                // Challenge Button Listener
+                card.querySelector('.challenge-button').addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    // Pass the problem expression and the card element
+                    const problemExpression = problem.problem;
+                    generateChallenge(problemExpression, problem.category, card);
+                });
+
+                // Add click listener to the card body too for better UX (only for solution)
+                card.addEventListener('click', () => showSolution(problem.id));
+
+                problemListDiv.appendChild(card);
+            });
+            // Rerender MathJax after adding new content
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        // Filter functionality
+        categoryFilter.addEventListener('change', (e) => {
+            const selectedCategory = e.target.value;
+            const filteredProblems = selectedCategory === 'All'
+                ? problemsData
+                : problemsData.filter(p => p.category === selectedCategory);
+            renderProblems(filteredProblems);
+        });
+
+        // Function to show the modal with solution
+        function showSolution(problemId) {
+            const problem = problemsData.find(p => p.id === problemId);
+            if (!problem) return;
+            
+            // Collect all solution steps into a single string for TTS
+            const fullSolutionText = problem.solutionSteps.join(". ") + ". Final answer is " + problem.answer;
+
+            document.getElementById('modal-title').innerHTML = `Solution for Problem ${problem.id}: <span class="math">${problem.problem}</span>`;
+            
+            const stepsDiv = document.getElementById('modal-solution-steps');
+            stepsDiv.innerHTML = '';
+            problem.solutionSteps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.classList.add('p-3', 'rounded-md', 'bg-indigo-50', 'border-l-4', 'border-indigo-400');
+                stepDiv.innerHTML = `<strong class="text-indigo-700">Step ${index + 1}:</strong> <span class="math text-gray-800">${step}</span>`;
+                stepsDiv.appendChild(stepDiv);
+            });
+
+            document.getElementById('modal-final-answer').innerHTML = `Final Answer: <span class="math">${problem.answer}</span>`;
+            
+            // Set up the audio button handler inside the modal
+            const audioButton = document.getElementById('audio-solution-btn');
+            audioButton.onclick = () => generateAndPlayAudio(fullSolutionText, audioButton);
+
+            modal.classList.remove('hidden');
+            
+            // Rerender MathJax for the modal content
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        // Function to close the modal
+        function closeModal() {
+            modal.classList.add('hidden');
+            // Stop any ongoing audio playback and reset the button if possible
+            const audioButton = document.getElementById('audio-solution-btn');
+            if (audioButton) {
+                 audioButton.disabled = false;
+                 audioButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 5.343a1 1 0 010 1.414 5 5 0 010 7.07l.707.707a6 6 0 000-8.485l-.707-.707z" clip-rule="evenodd" /></svg> Read Solution ✨';
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initial render on load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProblems(problemsData);
+        });
+    </script>
+
+</body>
+</html>
